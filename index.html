@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Power BI Export</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/powerbi-client@2.23.1/dist/powerbi.min.js"></script>
+</head>
+
+<body>
+
+<button id="exportBtn">Scarica CSV</button>
+
+<div id="reportContainer" style="height:800px"></div>
+
+<script>
+
+const models = window['powerbi-client'].models;
+
+const config = {
+  type: 'report',
+  tokenType: models.TokenType.Aad,
+  accessToken: null, 
+  embedUrl: 'INCOLLA_EMBED_URL',
+  id: 'INCOLLA_REPORT_ID',
+  permissions: models.Permissions.All
+};
+
+const report = powerbi.embed(
+  document.getElementById("reportContainer"),
+  config
+);
+
+document.getElementById("exportBtn").addEventListener("click", async () => {
+
+  const pages = await report.getPages();
+  const activePage = pages.find(p => p.isActive);
+  const visuals = await activePage.getVisuals();
+
+  const visual = visuals[0]; // poi lo cambiamo se serve
+
+  const result = await visual.exportData(
+    models.ExportDataType.Summarized,
+    30000
+  );
+
+  downloadCSV(result.data);
+});
+
+function downloadCSV(csv) {
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = window.URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "export.csv";
+  a.click();
+
+  window.URL.revokeObjectURL(url);
+}
+
+</script>
+
+</body>
+</html>
